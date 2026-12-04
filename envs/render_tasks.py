@@ -168,7 +168,6 @@ def stabilize_avoid_figure():
     a.plot(x0[:, 0], x0[:, 1], "k.", ms=3)
     a.set(xlim=(-1.5, 1.5), ylim=(-1.5, 1.5), xlabel="position $p$", ylabel="velocity $v$",
           title="Double integrator")
-    a.set_aspect("equal")
 
     # F16: pitch theta and altitude h of the 17-dimensional state; floor 0 ft, ceiling 1000 ft,
     # pitch within 0.95 pi/2, goal altitude 50 to 150 ft
@@ -184,7 +183,8 @@ def stabilize_avoid_figure():
     b.set(xlim=xlim, ylim=ylim, xlabel=r"pitch $\theta$ (rad)", ylabel="altitude $h$ (ft)")
     b.set_title("F16", pad=40)  # room above the panel for the aircraft
 
-    fig.tight_layout(pad=0.3, h_pad=0.6)
+    fig.tight_layout(pad=0.3, h_pad=2.0)
+    fig.align_ylabels([a, b])  # both y labels in one column (the panels share their width and edges)
     box = b.get_position()  # the aircraft between the F16 title and its panel
     plane = fig.add_axes([box.x0, box.y1 + 0.012, box.width, 0.072])
     plane.imshow(f16_image(), interpolation="none")  # embed at full resolution, not resampled to the figure dpi
