@@ -29,7 +29,6 @@ groups:
     steps_arg: total_training_steps
     params:
       num_envs: 16
-      vector_backend: serial
       buffer_size: 62500       # x 16 envs = 1M transitions
       epoch_steps: 2500
       save_buffer: false
@@ -37,7 +36,7 @@ groups:
       safety_warmup_frac: 0.25
       safety_ramp_frac: 0.4
       sdh_hard_termination: true
-      sdh_lambda_schedule: [0.0, 5.0, 50000]   # only λ_T = 5 is used (the safety schedule sets the timing)
+      sdh_lambda: 5.0          # λ = w · 5 during the safety ramp, then the indicator (hard termination)
       sdh_eta_init: 1.0
       sdh_eta_traverse_frac: 0.5
       sdh_eta_lr_max: 1.0
@@ -48,7 +47,6 @@ groups:
     steps_arg: total_training_steps
     params:
       num_envs: 16
-      vector_backend: serial
       buffer_size: 62500
       epoch_steps: 2500
       save_buffer: false
@@ -64,7 +62,6 @@ groups:
     steps_arg: total_training_steps
     params:
       num_envs: 16
-      vector_backend: serial
       buffer_size: 62500
       epoch_steps: 2500
       save_buffer: false

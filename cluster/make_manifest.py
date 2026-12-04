@@ -51,7 +51,7 @@ def expand(spec):
                         flag = "--" + k.replace("_", "-")
                         if isinstance(v, bool):
                             args.append(flag if v else "--no-" + k.replace("_", "-"))
-                        elif isinstance(v, (list, tuple)):  # e.g. sdh_lambda_schedule: [0, 0.2, 100000]
+                        elif isinstance(v, (list, tuple)):  # list-valued options become repeated values
                             args += [flag, *map(fmt, v)]
                         else:
                             args += [flag, fmt(v)]

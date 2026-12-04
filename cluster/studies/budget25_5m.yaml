@@ -29,7 +29,6 @@ groups:
     steps_arg: total_training_steps
     params:
       num_envs: 16
-      vector_backend: serial
       buffer_size: 62500       # x 16 envs = 1M transitions
       epoch_steps: 2500
       save_buffer: false
@@ -46,7 +45,6 @@ groups:
     steps_arg: total_training_steps
     params:
       num_envs: 16
-      vector_backend: serial
       buffer_size: 62500
       epoch_steps: 2500
       save_buffer: false
