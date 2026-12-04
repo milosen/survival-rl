@@ -1,0 +1,58 @@
+[project]
+name = "survival-rl"
+version = "0.1.0"
+description = "Survival processes and constrained RL: the Chapter 3 experiments of the thesis Beyond the Reward Hypothesis"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "gymnasium[mujoco]==0.29.1",
+    "numpy<2",
+    "psutil>=5.9",
+    "pyyaml>=6.0.3",
+    "shimmy[dm-control]>=1.3.0",
+    "tensorboard>=2.21.0",
+    "torch>=2.14.1",
+    "tyro>=1.0.16",
+]
+
+[project.optional-dependencies]
+mpo = [
+    "pufferlib==2.0.6",
+]
+# Safety-Gymnasium benchmark tasks (envs/safety.py)
+safety = [
+    "safety-gymnasium==1.0.0",
+]
+# Stabilize-avoid tasks of the EF-PPO paper (envs/stabilize_avoid.py): task code of mit-realm/efppo, F16 dynamics of jax-f16
+stabilize-avoid = [
+    "efppo",
+    "jax-f16",
+    "jax==0.4.30",
+    "jaxlib==0.4.30",
+]
+
+[dependency-groups]
+dev = [
+    "matplotlib>=3.11.2",
+    "pandas>=2.3.3",
+    "pytest>=9.2.0",
+]
+
+[tool.uv.sources]
+efppo = { git = "https://github.com/mit-realm/efppo", rev = "3105556125d0bdf6dd6d3bffe11b3a34e1e043ea" }
+jax-f16 = { git = "https://github.com/mit-realm/jax-f16", rev = "68137e38230c59e7cabb2d2d73262307499e62cd" }
+
+# safety-gymnasium 1.0.0 pins gymnasium==0.28.1, mujoco==2.3.3, gymnasium-robotics==1.2.2 and
+# pygame==2.1.0 (no Python 3.11 wheels). Its own code runs with this project's gymnasium/mujoco, so the
+# pins are relaxed here; pygame and gymnasium-robotics are only needed for its keyboard/robotics extras.
+[[tool.uv.dependency-metadata]]
+name = "safety-gymnasium"
+version = "1.0.0"
+requires-dist = ["gymnasium>=0.28.1", "mujoco>=2.3.3", "xmltodict>=0.13.0", "pyyaml>=6.0", "imageio>=2.27.0"]
+
+# efppo declares its training stack (flax, optax, orbax, tfp-nightly, wandb, ...) as dependencies; the
+# task modules used here need only these.
+[[tool.uv.dependency-metadata]]
+name = "efppo"
+version = "0.0.0"
+requires-dist = ["jax", "jaxtyping", "einops", "shapely", "matplotlib", "typing-extensions"]

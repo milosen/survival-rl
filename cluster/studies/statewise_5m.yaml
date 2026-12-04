@@ -1,0 +1,78 @@
+# Final state-wise comparison at 5M transitions: SDH-MPO with the finite-horizon constraint (configuration of
+# statewise_episode_violation) against both MPO-Lagrangian baselines, on the 4 state-wise tasks, 5 seeds.
+# Target for every method: a violation-free share ≥ 1 - p*, p* ∈ {0.1, 0.3}. Each method gets the constraint
+# its own formulation implies at that level (the baselines' constraints are sufficient, hence stricter):
+#   - sdh_mpo:                  P(N ≥ 1) ≤ p*                (--sdh-episode-violation-rate; exact)
+#   - mpo_lagrangian:           E[N] ≤ p*                    (episode budget D = p*; Markov: P(N ≥ 1) ≤ E[N])
+#   - mpo_lagrangian_statewise: Q_c(s, π) ≤ p* in every s    (state threshold d = p*; bounds the discounted
+#                                                             number of violations from every state)
+# N the number of cost steps (c > 0) in an episode. Shared by all: the safety schedule (warm-up 0.25, ramp 0.4),
+# data pipeline, buffer (1M transitions), n-step TD and evaluation. RacecarCircle1 has 500-step episodes, so the
+# episodic Lagrangian's rate threshold uses H = 500 there.
+# total_timesteps is passed to --total-training-steps (VECTOR steps): 312 500 x 16 envs = 5M transitions.
+# Time: the 2M runs took up to 5.3 h (state-wise Lagrangian, CarButton1), so ~13 h at 5M.
+name: statewise_5m
+total_timesteps: 312500
+time: "18:00:00"
+runs_per_node: 1
+cpus_per_task: 2
+mem: 8G
+envs:
+  - safety_gymnasium/SafetyPointGoal1-v0
+  - safety_gymnasium/SafetyPointPush1-v0
+  - safety_gymnasium/SafetyCarButton1-v0
+  - safety_gymnasium/SafetyRacecarCircle1-v0
+seeds: [1, 2, 3, 4, 5]
+groups:
+  - name: sdh_mpo
+    script: sdh/vt_mpo.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500       # x 16 envs = 1M transitions
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      sdh_hard_termination: true
+      sdh_lambda_schedule: [0.0, 5.0, 50000]   # only λ_T = 5 is used (the safety schedule sets the timing)
+      sdh_eta_init: 1.0
+      sdh_eta_traverse_frac: 0.5
+      sdh_eta_lr_max: 1.0
+      sdh_eta_max: 20.0
+    grid:
+      sdh_episode_violation_rate: [0.1, 0.3]
+  - name: mpo_lagrangian
+    script: baselines/mpo_lagrangian.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      lag_horizon: 1000
+    env_params:
+      safety_gymnasium/SafetyRacecarCircle1-v0: {lag_horizon: 500}
+    grid:
+      lag_episode_budget: [0.1, 0.3]
+  - name: mpo_lagrangian_statewise
+    script: baselines/mpo_lagrangian_statewise.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      lag_lambda_max: 100.0
+    grid:
+      lag_state_threshold: [0.1, 0.3]

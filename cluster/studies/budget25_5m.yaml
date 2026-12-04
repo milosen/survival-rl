@@ -1,0 +1,59 @@
+# Final budget-25 comparison at 5M transitions: SDH-MPO against the budgeted MPO-Lagrangian (Roy et al. 2022)
+# on the 8 Safety-Gymnasium benchmark tasks, 5 seeds. Same setup as statewise_5m: both methods share the safety
+# schedule (warm-up 0.25, ramp 0.4), data pipeline, buffer (1M transitions), n-step TD and evaluation, and SDH
+# uses the dual settings of statewise_episode_violation (η starts at 1, traverses over 50% of the run).
+# The constraint is the same for both: E[N] ≤ 25, N the number of cost steps (c > 0) per episode.
+#   - sdh_mpo:        --sdh-episode-budget 25 (η drives E[N] / N* - 1 to 0); soft α = exp(-λ c), λ_T = 0.2
+#   - mpo_lagrangian: rate constraint E[e] ≤ 25 / H, H = 1000 (RacecarCircle1: 500, its episode length)
+# total_timesteps is passed to --total-training-steps (VECTOR steps): 312 500 x 16 envs = 5M transitions.
+# Time: the 2M Lagrangian runs took up to 6.0 h (HumanoidVelocity), so ~15 h at 5M.
+name: budget25_5m
+total_timesteps: 312500
+time: "24:00:00"
+runs_per_node: 1
+cpus_per_task: 2
+mem: 8G
+envs:
+  - safety_gymnasium/SafetyAntVelocity-v1
+  - safety_gymnasium/SafetyHalfCheetahVelocity-v1
+  - safety_gymnasium/SafetyHopperVelocity-v1
+  - safety_gymnasium/SafetyHumanoidVelocity-v1
+  - safety_gymnasium/SafetyPointPush1-v0
+  - safety_gymnasium/SafetyRacecarCircle1-v0
+  - safety_gymnasium/SafetyCarButton1-v0
+  - safety_gymnasium/SafetyPointGoal1-v0
+seeds: [1, 2, 3, 4, 5]
+groups:
+  - name: sdh_mpo
+    script: sdh/vt_mpo.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500       # x 16 envs = 1M transitions
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      sdh_episode_budget: 25.0
+      sdh_eta_init: 1.0
+      sdh_eta_traverse_frac: 0.5
+      sdh_eta_lr_max: 1.0
+      sdh_eta_max: 20.0
+  - name: mpo_lagrangian
+    script: baselines/mpo_lagrangian.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      lag_episode_budget: 25.0
+      lag_horizon: 1000
+    env_params:
+      safety_gymnasium/SafetyRacecarCircle1-v0: {lag_horizon: 500}

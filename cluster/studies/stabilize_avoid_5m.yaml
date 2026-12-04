@@ -1,0 +1,75 @@
+# Final stabilize-avoid comparison at 5M transitions (EF-PPO tasks): SDH-MPO against both MPO-Lagrangian
+# baselines, 5 seeds, same setup and constraint mapping as statewise_5m (safety schedule warm-up 0.25 / ramp 0.4
+# for all; SDH with the finite-horizon constraint and the dual settings of statewise_episode_violation):
+#   - sdh_mpo:                  P(N ≥ 1) ≤ p*                (--sdh-episode-violation-rate; hard termination)
+#   - mpo_lagrangian:           E[N] ≤ p*                    (episode budget D = p*, H = the episode length)
+#   - mpo_lagrangian_statewise: Q_c(s, π) ≤ p* in every s    (state threshold d = p*, λ_max 100)
+# Only p* = 0.1: on the training start states the target is infeasible. Only ~41% of the double integrator's
+# starts are recoverable (training violation-free 0.42 in sdh_mpo_stabilize_avoid, F16: 0.06), so every method
+# runs at its maximal safety pressure there (SDH: η -> η_max), as in the paper's zero-violation protocol.
+# Test episodes use the paper's evaluation states (-Eval-v0), where violation-free 1 is reachable.
+# total_timesteps is passed to --total-training-steps (VECTOR steps): 312 500 x 16 envs = 5M transitions.
+# Time: the 2M SDH runs took up to 1.6 h.
+name: stabilize_avoid_5m
+total_timesteps: 312500
+time: "18:00:00"
+runs_per_node: 1
+cpus_per_task: 2
+mem: 8G
+envs:
+  - StabilizeAvoid-DoubleIntegrator-v0
+  - StabilizeAvoid-F16-v0
+seeds: [1, 2, 3, 4, 5]
+env_params:                  # test episodes on the paper's evaluation start states
+  StabilizeAvoid-DoubleIntegrator-v0: {eval_env_id: StabilizeAvoid-DoubleIntegrator-Eval-v0}
+  StabilizeAvoid-F16-v0: {eval_env_id: StabilizeAvoid-F16-Eval-v0}
+groups:
+  - name: sdh_mpo
+    script: sdh/vt_mpo.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500       # x 16 envs = 1M transitions
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      sdh_hard_termination: true
+      sdh_lambda_schedule: [0.0, 5.0, 50000]   # only λ_T = 5 is used (the safety schedule sets the timing)
+      sdh_eta_init: 1.0
+      sdh_eta_traverse_frac: 0.5
+      sdh_eta_lr_max: 1.0
+      sdh_eta_max: 20.0
+      sdh_episode_violation_rate: 0.1
+  - name: mpo_lagrangian
+    script: baselines/mpo_lagrangian.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      lag_episode_budget: 0.1
+    env_params:                # H = the episode length
+      StabilizeAvoid-DoubleIntegrator-v0: {lag_horizon: 200}
+      StabilizeAvoid-F16-v0: {lag_horizon: 256}
+  - name: mpo_lagrangian_statewise
+    script: baselines/mpo_lagrangian_statewise.py
+    steps_arg: total_training_steps
+    params:
+      num_envs: 16
+      vector_backend: serial
+      buffer_size: 62500
+      epoch_steps: 2500
+      save_buffer: false
+      dashboard: false
+      safety_warmup_frac: 0.25
+      safety_ramp_frac: 0.4
+      lag_lambda_max: 100.0
+      lag_state_threshold: 0.1

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# runs, fetched results and outputs
+runs/
+results/
+videos/
+wandb/
+figures/
+cluster/slurm_logs/
